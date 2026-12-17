@@ -49,6 +49,21 @@ public enum LyricTimingEditor {
         return changed
     }
 
+    /// Delete one source word without shifting other timings or changing surviving IDs.
+    /// Drop its line only if removing the word leaves it empty.
+    public static func removingWord(_ wordID: UUID, in lines: [LyricLine]) -> [LyricLine]? {
+        guard let lineIndex = lines.firstIndex(where: { $0.words.contains(where: { $0.id == wordID }) }),
+              let wordIndex = lines[lineIndex].words.firstIndex(where: { $0.id == wordID })
+        else { return nil }
+
+        var edited = lines
+        edited[lineIndex].words.remove(at: wordIndex)
+        if edited[lineIndex].words.isEmpty {
+            edited.remove(at: lineIndex)
+        }
+        return edited
+    }
+
     private static func deltaRange(
         _ mode: LyricTimingEditMode,
         word: LyricWord,

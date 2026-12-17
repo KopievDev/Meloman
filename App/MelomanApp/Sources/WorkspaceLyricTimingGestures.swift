@@ -13,6 +13,9 @@ extension WorkspaceViewController {
         strip.onEditCancel = { [weak self] in
             self?.refreshKaraoke()
         }
+        strip.onDelete = { [weak self] wordID in
+            self?.removeLyricWord(wordID)
+        }
         strip.onUndo = { [weak self] in
             self?.undoLyricChange(nil)
         }

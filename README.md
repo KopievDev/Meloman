@@ -25,6 +25,18 @@ open Meloman.xcworkspace
 
 Select the **Meloman** scheme and run the app. Use **Импорт** (or drop media files) to load MP3/WAV/M4A/AIFF/MP4/MOV/M4V. Select a media item and use Play/Pause or the seek slider. Choose **Текст песни**, paste lines and click **Создать разметку**. The manual timing draft is an **even-duration approximation**. Use **AI текст** for real locally inferred word timestamps. Select a K1 word block on the timeline to seek and edit its text, start/end in seconds, or **Скрыть слово**. Press **Применить**, then **Сохранить** to persist everything to a portable `.meloman` folder. The karaoke overlay fills the actual glyphs from left to right as the media plays. The editor now supports MP4 export of selected media with karaoke word-fill overlays.
 
+## Import timed lyrics
+
+Select the backing track, then choose **Текст песни → Импорт LRC…** and open a UTF-8 `.lrc` file. You can also paste timed lyrics and click **Создать разметку**. For a full mix, select **Заменить оригинальный звук минусовкой** during MP4 export. Replacing existing lyrics requires confirmation and supports ⌘Z.
+
+```text
+[00:06.62]Первая строка
+[00:09.00]
+[00:10.72]<00:10.72>Вторая <00:11.48>строка<00:14.26>
+```
+
+Line timestamps fix the start of each phrase. An empty timestamp ends a phrase before a pause. Without inline word times, Meloman divides the interval up to the next timestamp or the end of the track evenly among words. Enhanced LRC markers set exact word boundaries. Repeated start tags on a plain line reuse its text. For a different intro, add `[offset:+250]` to show lyrics 250 ms earlier or `[offset:-250]` to show them later. All adjusted timestamps must fit the selected track.
+
 ## Build a runnable macOS app
 
 From the `feature/010-karaoke-style-editor` branch, run:
@@ -449,3 +461,29 @@ The timeline also has a **45–260 px/s zoom slider**, initially at 120 px/s,
 so even short rap syllables have usable drag handles. K1, K2 and V3 share the
 same scale and synchronize horizontal scroll positions. Zoom recenters the
 timeline near the current playback position.
+
+## A1 audio waveform for accurate karaoke timing (PR #22)
+
+The **A1 Аудио** row now draws a peak-amplitude waveform from the original
+MP3/WAV/M4A or embedded MP4/MOV audio. Audio is decoded in a cancellable
+utility task, reduced to at most 300,000 time-aligned samples and cached only
+in RAM per media asset. No source files, stems or portable project schema are
+modified. Switching files cancels outdated extraction; videos with no audio
+show a harmless explanation instead of breaking the editor.
+
+A1 shares the exact same timeline width, 45–260 px/sec zoom and horizontal
+scroll position as K1 lyrics, K2 pronunciation and V3 graphic overlays. Click
+or drag on the waveform to seek precisely, then adjust lyric timing handles
+against the visible phrase attacks and pauses. The waveform uses the original
+audio mix (not an AI-generated vocal stem); selecting alternate stems is a
+possible follow-up once audio-source routing is unified.
+
+### Deleting karaoke words directly on the timeline
+
+Select a word block on K1 or K2 and press **Delete/Backspace**, right-click
+it and choose **Удалить слово из K1 и K2**, or use **Удалить слово** in the
+karaoke inspector. The word and its linked pronunciation entry are removed;
+other words retain their IDs and timecodes, and an emptied lyric line is
+removed. Undo/Redo restores or removes the word and its pronunciation in a
+single step. Keyboard deletion works only with timeline focus; text fields
+keep their native editing behavior. Save the project to persist the changes.
