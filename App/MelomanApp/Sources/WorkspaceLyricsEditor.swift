@@ -2,22 +2,45 @@ import AppKit
 import AVFoundation
 import KaraokeEngine
 import MelomanDomain
+import UniformTypeIdentifiers
 
 @MainActor
 extension WorkspaceViewController {
     @objc func showLyricsInput(_: Any?) {
+        guard !isBusy else { return }
         guard let selected = project.media.first(where: { $0.id == selectedMediaID }) else {
             showError("Сначала импортируйте песню и выберите её.")
             return
         }
 
         let old = project.karaokeLines(for: selected.id)
+        do {
+            guard let input = try requestLyrics(existing: old) else { return }
+            let generated = input.timed
+                ? try LRCLyricsImporter.parse(input.text, duration: selected.duration)
+                : LyricsDraftBuilder.build(text: input.text, duration: selected.duration)
+            guard !generated.isEmpty else {
+                showError("Укажите хотя бы одно слово в тексте.")
+                return
+            }
+            guard old.isEmpty || confirmLyricsReplacement() else { return }
+            editLyrics(generated, for: selected.id)
+            statusLabel.stringValue = input.timed
+                ? "LRC импортирован. Строк — \(generated.count). Проверьте подсветку и сохраните проект."
+                : "Черновые таймкоды созданы. Синхронизируйте слова вручную."
+        } catch {
+            showError(error.localizedDescription)
+        }
+    }
+
+    private func requestLyrics(existing old: [LyricLine]) throws -> (text: String, timed: Bool)? {
         let alert = NSAlert()
         alert.messageText = "Текст караоке"
-        alert.informativeText = "Вставьте текст с переносами строк. " +
-            "Времена будут приблизительными: поправьте слова вручную."
+        alert.informativeText = "Вставьте обычный текст для приблизительной разметки " +
+            "или импортируйте LRC с готовыми таймкодами строк и слов."
         alert.addButton(withTitle: "Создать разметку")
         alert.addButton(withTitle: "Отмена")
+        alert.addButton(withTitle: "Импорт LRC…")
 
         let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 480, height: 230))
         scroll.hasVerticalScroller = true
@@ -32,25 +55,28 @@ extension WorkspaceViewController {
         alert.accessoryView = scroll
         alert.window.initialFirstResponder = textView
 
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
-        if !old.isEmpty {
-            let confirm = NSAlert()
-            confirm.messageText = "Заменить существующую разметку?"
-            confirm.informativeText = "Ручные таймкоды этого трека будут заменены. Можно отменить через Undo."
-            confirm.addButton(withTitle: "Заменить")
-            confirm.addButton(withTitle: "Отмена")
-            guard confirm.runModal() == .alertFirstButtonReturn else { return }
+        switch alert.runModal() {
+        case .alertFirstButtonReturn:
+            let text = textView.string
+            return (text, text.contains(#/(?m)^\h*\[[0-9]+:/#))
+        case .alertThirdButtonReturn:
+            let panel = NSOpenPanel()
+            panel.title = "Импорт текста с таймкодами"
+            panel.allowedContentTypes = [UTType(filenameExtension: "lrc") ?? .plainText]
+            guard panel.runModal() == .OK, let url = panel.url else { return nil }
+            return try (String(contentsOf: url, encoding: .utf8), true)
+        default:
+            return nil
         }
+    }
 
-        let generated = LyricsDraftBuilder.build(text: textView.string, duration: selected.duration)
-        guard !generated.isEmpty else {
-            showError("Укажите хотя бы одно слово в тексте.")
-            return
-        }
-        editLyrics(generated, for: selected.id)
-        selectedWordID = generated.first?.words.first?.id
-        refreshKaraoke()
-        statusLabel.stringValue = "Черновые таймкоды созданы. Синхронизируйте слова вручную."
+    private func confirmLyricsReplacement() -> Bool {
+        let confirm = NSAlert()
+        confirm.messageText = "Заменить существующую разметку?"
+        confirm.informativeText = "Текст, таймкоды и произношение этого трека будут заменены. Отмена через ⌘Z."
+        confirm.addButton(withTitle: "Заменить")
+        confirm.addButton(withTitle: "Отмена")
+        return confirm.runModal() == .alertFirstButtonReturn
     }
 
     func editLyrics(_ lines: [LyricLine], for mediaID: UUID) {

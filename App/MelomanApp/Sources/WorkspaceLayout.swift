@@ -24,7 +24,7 @@ extension WorkspaceViewController {
         karaokeButton.target = self
         karaokeButton.action = #selector(showLyricsInput(_:))
         karaokeButton.isEnabled = false
-        karaokeButton.toolTip = "Добавить текст и предварительную пословную разметку"
+        karaokeButton.toolTip = "Вставить текст или импортировать LRC с таймкодами"
         recognizeButton.target = self
         recognizeButton.action = #selector(recognizeLyrics(_:))
         recognizeButton.toolTip = "Распознать песню локальной моделью Whisper"

@@ -7,7 +7,7 @@ final class LyricDeletionTests: XCTestCase {
         let first = try makeWord("one", start: 0, end: 500_000)
         let middle = try makeWord("two", start: 600_000, end: 900_000)
         let last = try makeWord("three", start: 1_000_000, end: 1_400_000)
-        let next = LyricLine(words: [try makeWord("four", start: 2_000_000, end: 2_500_000)])
+        let next = try LyricLine(words: [makeWord("four", start: 2_000_000, end: 2_500_000)])
         let line = LyricLine(words: [first, middle, last])
         let lines = [line, next]
 
