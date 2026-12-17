@@ -204,6 +204,7 @@ extension WorkspaceViewController {
         refreshBackgroundControls()
         refreshVisualOverlayControls()
         refreshPronunciationControls()
+        refreshLyricEditingAvailability()
     }
 
     func showError(_ message: String) {

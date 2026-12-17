@@ -39,13 +39,14 @@ extension WorkspaceViewController {
             timings,
             lyricHiddenCheck,
             actions,
+            removeLyricButton,
             history,
         ])
         form.orientation = .vertical
         form.alignment = .leading
         form.spacing = 8
         form.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        for row in [lyricTextField, timings, actions, history] {
+        for row in [lyricTextField, timings, actions, removeLyricButton, history] {
             row.translatesAutoresizingMaskIntoConstraints = false
             row.widthAnchor.constraint(equalTo: form.widthAnchor).isActive = true
         }
@@ -57,6 +58,11 @@ extension WorkspaceViewController {
         applyLyricButton.target = self
         applyLyricButton.action = #selector(applyLyricWord(_:))
         applyLyricButton.isEnabled = false
+
+        removeLyricButton.target = self
+        removeLyricButton.action = #selector(removeSelectedLyricWord(_:))
+        removeLyricButton.toolTip = "Удалить слово из K1 и K2 (Delete на таймлайне)"
+        removeLyricButton.isEnabled = false
 
         prevLyricButton.title = "◀"
         prevLyricButton.target = self

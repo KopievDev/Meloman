@@ -29,6 +29,7 @@ final class KaraokeTimelineStrip: NSView {
     var onEditPreview: ((UUID, [LyricLine]) -> Void)?
     var onEditCommit: ((UUID, [LyricLine]) -> Void)?
     var onEditCancel: (() -> Void)?
+    var onDelete: ((UUID) -> Void)?
     var onUndo: (() -> Void)?
     var onRedo: (() -> Void)?
     var isTimingEditEnabled = false
@@ -127,9 +128,7 @@ final class KaraokeTimelineStrip: NSView {
 
     override func mouseDown(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
-        guard let chosen = lines.flatMap(\.words).first(where: { rectForWord($0).contains(point) }) else {
-            return
-        }
+        guard let chosen = word(at: point) else { return }
         guard isTimingEditEnabled, onEditCommit != nil else {
             onSelect?(chosen.id, chosen.start)
             return
@@ -188,6 +187,48 @@ final class KaraokeTimelineStrip: NSView {
         guard dragSession != nil else { return }
         dragSession = nil
         onEditCancel?()
+    }
+
+    override func keyDown(with event: NSEvent) {
+        // Backspace (51) and forward Delete (117) only while the timeline has focus.
+        let modifiers = event.modifierFlags.intersection([.command, .option, .control, .shift])
+        guard [51, 117].contains(event.keyCode), modifiers.isEmpty else {
+            super.keyDown(with: event)
+            return
+        }
+        guard !event.isARepeat, isTimingEditEnabled, dragSession == nil,
+              let wordID = selectedWordID
+        else { return }
+        onDelete?(wordID)
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let point = convert(event.locationInWindow, from: nil)
+        guard isTimingEditEnabled, dragSession == nil, onDelete != nil,
+              let chosen = word(at: point)
+        else { return nil }
+
+        let menu = NSMenu()
+        let item = NSMenuItem(
+            title: "Удалить слово из K1 и K2", action: #selector(deleteWordFromMenu(_:)), keyEquivalent: ""
+        )
+        item.target = self
+        item.representedObject = chosen.id.uuidString
+        menu.addItem(item)
+        return menu
+    }
+
+    @objc private func deleteWordFromMenu(_ sender: NSMenuItem) {
+        guard isTimingEditEnabled, dragSession == nil,
+              let raw = sender.representedObject as? String,
+              let wordID = UUID(uuidString: raw)
+        else { return }
+        window?.makeFirstResponder(self)
+        onDelete?(wordID)
+    }
+
+    private func word(at point: NSPoint) -> LyricWord? {
+        lines.flatMap(\.words).first(where: { rectForWord($0).contains(point) })
     }
 
     /// The strip becomes first responder for drag gestures. Route the standard

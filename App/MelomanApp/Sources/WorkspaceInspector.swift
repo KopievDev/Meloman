@@ -139,7 +139,7 @@ extension WorkspaceViewController {
             self?.selectLyricWord(id, seekTo: time)
         }
         configureLyricTimingGestures(for: lyricStrip)
-        lyricStrip.toolTip = "Тяните слово для сдвига, края — для длительности. ⌥ — вся строка, ⇧ — без сетки."
+        lyricStrip.toolTip = "Тяните блок или край. ⌥ — вся строка, ⇧ — без сетки, Delete — удалить слово."
         wordScroll.documentView = lyricStrip
         return wordScroll
     }
@@ -153,7 +153,7 @@ extension WorkspaceViewController {
             self?.selectLyricWord(id, seekTo: time)
         }
         configureLyricTimingGestures(for: pronunciationStrip)
-        pronunciationStrip.toolTip = "K2 использует времена K1. Перетаскивание корректирует оба трека."
+        pronunciationStrip.toolTip = "K2 использует времена K1. Перетаскивание и Delete действуют на оба трека."
         scroll.documentView = pronunciationStrip
         return scroll
     }

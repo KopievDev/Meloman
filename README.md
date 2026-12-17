@@ -465,3 +465,13 @@ or drag on the waveform to seek precisely, then adjust lyric timing handles
 against the visible phrase attacks and pauses. The waveform uses the original
 audio mix (not an AI-generated vocal stem); selecting alternate stems is a
 possible follow-up once audio-source routing is unified.
+
+### Deleting karaoke words directly on the timeline
+
+Select a word block on K1 or K2 and press **Delete/Backspace**, right-click
+it and choose **Удалить слово из K1 и K2**, or use **Удалить слово** in the
+karaoke inspector. The word and its linked pronunciation entry are removed;
+other words retain their IDs and timecodes, and an emptied lyric line is
+removed. Undo/Redo restores or removes the word and its pronunciation in a
+single step. Keyboard deletion works only with timeline focus; text fields
+keep their native editing behavior. Save the project to persist the changes.

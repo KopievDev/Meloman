@@ -96,6 +96,7 @@ final class WorkspaceViewController: NSViewController {
     let lyricHiddenCheck = NSButton(checkboxWithTitle: "Скрыть слово", target: nil, action: nil)
     let lyricSelectionInfo = NSTextField(labelWithString: "Вставьте текст песни")
     let applyLyricButton = NSButton(title: "Применить", target: nil, action: nil)
+    let removeLyricButton = NSButton(title: "Удалить слово", target: nil, action: nil)
     let prevLyricButton = NSButton(title: "◀", target: nil, action: nil)
     let nextLyricButton = NSButton(title: "▶", target: nil, action: nil)
     let undoLyricButton = NSButton(title: "Отменить", target: nil, action: nil)

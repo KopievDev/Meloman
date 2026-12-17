@@ -3,11 +3,6 @@ import AVFoundation
 import KaraokeEngine
 import MelomanDomain
 
-struct KaraokeUndoSnapshot {
-    let mediaID: UUID
-    let lines: [LyricLine]
-}
-
 @MainActor
 extension WorkspaceViewController {
     @objc func showLyricsInput(_: Any?) {
@@ -59,7 +54,7 @@ extension WorkspaceViewController {
     }
 
     func editLyrics(_ lines: [LyricLine], for mediaID: UUID) {
-        undoHistory.append(KaraokeUndoSnapshot(mediaID: mediaID, lines: project.karaokeLines(for: mediaID)))
+        undoHistory.append(KaraokeUndoSnapshot(mediaID: mediaID, project: project))
         redoHistory.removeAll()
         project.setKaraokeLines(lines, for: mediaID)
         refreshKaraoke()
@@ -105,6 +100,24 @@ extension WorkspaceViewController {
         }
     }
 
+    @objc func removeSelectedLyricWord(_: Any?) {
+        guard let wordID = selectedWordID else { return }
+        removeLyricWord(wordID)
+    }
+
+    func removeLyricWord(_ wordID: UUID) {
+        guard !isBusy, let mediaID = selectedMediaID else { return }
+        let lines = project.karaokeLines(for: mediaID)
+        guard let index = lines.flatMap(\.words).firstIndex(where: { $0.id == wordID }),
+              let edited = LyricTimingEditor.removingWord(wordID, in: lines)
+        else { return }
+
+        let remaining = edited.flatMap(\.words)
+        selectedWordID = remaining.isEmpty ? nil : remaining[min(index, remaining.count - 1)].id
+        editLyrics(edited, for: mediaID)
+        statusLabel.stringValue = "Слово удалено из K1/K2. ⌘Z — отмена, сохраните проект."
+    }
+
     @objc func previousLyricWord(_: Any?) {
         moveLyricSelection(by: -1)
     }
@@ -130,24 +143,20 @@ extension WorkspaceViewController {
     }
 
     @objc func undoLyricChange(_: Any?) {
-        guard let last = undoHistory.popLast() else { return }
-        redoHistory.append(KaraokeUndoSnapshot(
-            mediaID: last.mediaID,
-            lines: project.karaokeLines(for: last.mediaID)
-        ))
-        project.setKaraokeLines(last.lines, for: last.mediaID)
+        guard !isBusy, let last = undoHistory.popLast() else { return }
+        redoHistory.append(KaraokeUndoSnapshot(mediaID: last.mediaID, project: project))
+        last.restore(in: &project)
         selectedMediaID = last.mediaID
         loadSelectedMedia()
+        statusLabel.stringValue = "Изменение караоке отменено. Сохраните проект."
     }
 
     @objc func redoLyricChange(_: Any?) {
-        guard let last = redoHistory.popLast() else { return }
-        undoHistory.append(KaraokeUndoSnapshot(
-            mediaID: last.mediaID,
-            lines: project.karaokeLines(for: last.mediaID)
-        ))
-        project.setKaraokeLines(last.lines, for: last.mediaID)
+        guard !isBusy, let last = redoHistory.popLast() else { return }
+        undoHistory.append(KaraokeUndoSnapshot(mediaID: last.mediaID, project: project))
+        last.restore(in: &project)
         selectedMediaID = last.mediaID
         loadSelectedMedia()
+        statusLabel.stringValue = "Изменение караоке повторено. Сохраните проект."
     }
 }

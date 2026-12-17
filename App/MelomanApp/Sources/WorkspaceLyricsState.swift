@@ -20,7 +20,6 @@ extension WorkspaceViewController {
             selectedWordID = words.first?.id
         }
         lyricStrip.selectedWordID = selectedWordID
-        lyricStrip.isTimingEditEnabled = mediaID != nil && !isBusy
         pronunciationStrip.lines = lyrics
         pronunciationStrip.duration = lyricStrip.duration
         pronunciationStrip.pronunciation = mediaID.map { project.karaokePronunciation(for: $0) }
@@ -28,16 +27,23 @@ extension WorkspaceViewController {
             width: timelineWidth(for: pronunciationStrip.duration), height: 32
         ))
         pronunciationStrip.selectedWordID = selectedWordID
-        pronunciationStrip.isTimingEditEnabled = mediaID != nil && !isBusy
         displaySelectedLyricWord()
         refreshPronunciationControls()
 
         karaokeButton.isEnabled = mediaID != nil && !isBusy
         recognizeButton.isEnabled = mediaID != nil && !isBusy
         exportButton.isEnabled = !isBusy && !lyrics.isEmpty
-        undoLyricButton.isEnabled = !undoHistory.isEmpty
-        redoLyricButton.isEnabled = !redoHistory.isEmpty
+        refreshLyricEditingAvailability()
         updateStemButtons()
+    }
+
+    func refreshLyricEditingAvailability() {
+        let enabled = selectedMediaID != nil && !isBusy
+        lyricStrip.isTimingEditEnabled = enabled
+        pronunciationStrip.isTimingEditEnabled = enabled
+        removeLyricButton.isEnabled = enabled && selectedWordID != nil
+        undoLyricButton.isEnabled = !isBusy && !undoHistory.isEmpty
+        redoLyricButton.isEnabled = !isBusy && !redoHistory.isEmpty
     }
 
     func displaySelectedLyricWord() {
